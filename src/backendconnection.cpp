@@ -343,6 +343,20 @@ void BackendConnection::initMqttConnection(const QString &address)
 	VeQItem *item = mqttProducer->services()->itemGetOrCreate("/platform/0/Network/ConfigChanged");
 	connect(item, &VeQItem::valueChanged, this, &BackendConnection::onNetworkConfigChanged);
 #else
+#ifdef MQTT_WEBSOCKETS_ENABLED
+	// Local change: let the desktop build use a WebSocket broker URL too,
+	// such as the VRM broker (wss://webmqttN.victronenergy.com/mqtt).
+	if (address.startsWith(QStringLiteral("ws://")) || address.startsWith(QStringLiteral("wss://"))) {
+		setVrm(address.startsWith(QStringLiteral("wss://webmqtt"))
+			&& address.contains(QStringLiteral(".victronenergy.com")));
+		if (isVrm()) {
+			setHeartbeatState(mqttProducer->heartbeatState());
+		}
+		mqttProducer->open(QUrl(address), QMqttClient::MQTT_3_1);
+		emit producerChanged();
+		return;
+	}
+#endif
 	const QStringList parts = address.split(':');
 	if (parts.size() >= 2) {
 		bool ok = true;
